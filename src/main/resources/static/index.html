@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Player</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 0 16px;
+            background: #121212;
+            color: #eee;
+        }
+        h1 { font-size: 1.5rem; }
+        #now-playing { margin: 16px 0 8px; color: #1db954; min-height: 1.2em; }
+        audio { width: 100%; }
+        ul { list-style: none; padding: 0; margin-top: 24px; }
+        li {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        li:hover { background: #222; }
+        li.active { background: #1db95433; color: #1db954; }
+        .artist { color: #999; font-size: 0.9em; }
+        .error { color: #e74c3c; }
+    </style>
+</head>
+<body>
+<h1>🎵 Music Player</h1>
+
+<div id="now-playing"></div>
+<audio id="player" controls></audio>
+
+<ul id="song-list"></ul>
+
+<script>
+    // Change this to match your controller's @RequestMapping
+    const API_BASE = '/songs';
+
+    const player = document.getElementById('player');
+    const list = document.getElementById('song-list');
+    const nowPlaying = document.getElementById('now-playing');
+
+    let songs = [];
+    let currentIndex = -1;
+
+    function formatDuration(duration) {
+        if (duration == null || duration === '') return '';
+        // Already formatted like "5:54" → show as is
+        if (String(duration).includes(':')) return duration;
+        // Otherwise treat it as seconds, e.g. "354"
+        const seconds = Number(duration);
+        if (Number.isNaN(seconds)) return duration;
+        const m = Math.floor(seconds / 60);
+        const s = String(Math.floor(seconds % 60)).padStart(2, '0');
+        return `${m}:${s}`;
+    }
+
+    function playSong(index) {
+        const song = songs[index];
+        currentIndex = index;
+
+        player.src = `${API_BASE}/${song.id}`;
+        player.play();
+
+        nowPlaying.textContent = `Now playing: ${song.artist ?? 'Unknown'} – ${song.title ?? 'Unknown title'}`;
+
+        document.querySelectorAll('li').forEach((li, i) => {
+            li.classList.toggle('active', i === index);
+        });
+    }
+
+    // Auto-play next song when one ends
+    player.addEventListener('ended', () => {
+        if (currentIndex + 1 < songs.length) {
+            playSong(currentIndex + 1);
+        }
+    });
+
+    async function loadSongs() {
+        try {
+            const response = await fetch(`${API_BASE}/all`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            songs = await response.json();
+
+            songs.forEach((song, index) => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                        <span>
+                            ${song.title ?? 'Unknown title'}<br>
+                            <span class="artist">${song.artist ?? 'Unknown artist'}</span>
+                        </span>
+                        <span class="artist">${formatDuration(song.duration)}</span>
+                    `;
+                li.addEventListener('click', () => playSong(index));
+                list.appendChild(li);
+            });
+        } catch (err) {
+            list.innerHTML = `<li class="error">Could not load songs: ${err.message}</li>`;
+        }
+    }
+
+    loadSongs();
+</script>
+</body>
+</html>

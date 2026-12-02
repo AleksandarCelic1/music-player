@@ -1,0 +1,20 @@
+package com.celamusic.celamusicspring.enums;
+
+public enum ResponseMessages {
+
+    DIRECTORY_NOT_FOUND  ("Directory not found"),
+    SONG_NOT_FOUND       ("Song not found"),
+    SONG_INVALID_ID      ("Song ID invalid"),
+    SONG_ID_ALREADY_EXIST("Song ID already exist"),
+    SONGS_UNAVAILABLE    ("Songs unavailable");
+
+    private final String message;
+
+    private ResponseMessages(String message) {
+        this.message = message;
+    }
+
+    public String getMessage() {
+        return this.message;
+    }
+}

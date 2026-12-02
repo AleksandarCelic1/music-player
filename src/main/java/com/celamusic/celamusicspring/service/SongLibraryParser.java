@@ -1,8 +1,8 @@
-package service;
+package com.celamusic.celamusicspring.service;
 
-import enums.ResponseMessages;
-import exception_handler.custom_exceptions.DirectoryNotFound;
-import model.Song;
+import com.celamusic.celamusicspring.enums.ResponseMessages;
+import com.celamusic.celamusicspring.exception_handler.custom_exceptions.DirectoryNotFound;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -15,15 +15,38 @@ import java.util.List;
 
 import org.jaudiotagger.audio.AudioFile;
 import org.jaudiotagger.audio.AudioFileIO;
+import com.celamusic.celamusicspring.repository.MockSongRepository;
 
 @Service
 public class SongLibraryParser {
 
     private final Path songDirectory;
+    private final MockSongRepository mockSongRepository;
 
-    public SongLibraryParser(@Value("${app.songs-directory-path}") String directoryPath) {
-        this.songDirectory = Paths.get(directoryPath);
+
+    public SongLibraryParser(
+            @Value("${app.songs-directory-path}") String directoryPath,
+            MockSongRepository mockSongRepository) {
+
+        this.songDirectory      = Paths.get(directoryPath);
+        this.mockSongRepository = mockSongRepository;
     }
+
+    @PostConstruct
+    public void load() {
+
+        List<Path> files = this.findMp3Files();
+        if (files.isEmpty()) {
+            throw new IllegalStateException("No mp3 files found in " + songDirectory);
+        }
+
+        for (Path file : files) {
+            this.parseSong(file);
+        }
+
+        System.out.println("Loaded " + files.size() + " mp3 files from " + songDirectory);
+    }
+
 
     public List<Path> findMp3Files() {
         if(!Files.isDirectory(songDirectory)) {
@@ -49,10 +72,10 @@ public class SongLibraryParser {
         return songs;
     }
 
-    public Song parseSong(Path MP3song)  {
+    public void parseSong(Path MP3song)  {
 
-        String name = MP3song.getFileName().toString();
-        String base = name.substring(0, name.lastIndexOf('.'));
+        String fileName = MP3song.getFileName().toString();
+        String base = fileName.substring(0, fileName.lastIndexOf('.'));
 
         // Arist - Title .mp3
         String[] parts = base.split(" - ", 2);
@@ -64,7 +87,8 @@ public class SongLibraryParser {
             AudioFile audioFile = AudioFileIO.read(MP3song.toFile());
             int seconds         = audioFile.getAudioHeader().getTrackLength();
 
-            return new Song(
+            this.mockSongRepository.createSong(
+                    fileName,
                     artist,
                     title,
                     List.of(),
@@ -74,13 +98,5 @@ public class SongLibraryParser {
         } catch (Exception exception) {
             exception.printStackTrace();
         }
-
-
-        return null;
     }
-
-
-
-
-
 }

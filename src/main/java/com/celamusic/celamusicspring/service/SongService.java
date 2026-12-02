@@ -1,0 +1,74 @@
+package com.celamusic.celamusicspring.service;
+
+import com.celamusic.celamusicspring.enums.ResponseMessages;
+import com.celamusic.celamusicspring.exception_handler.custom_exceptions.DirectoryNotFound;
+import com.celamusic.celamusicspring.exception_handler.custom_exceptions.SongNotFound;
+import com.celamusic.celamusicspring.exception_handler.custom_exceptions.SongsUnavailable;
+import com.celamusic.celamusicspring.model.Song;
+import com.celamusic.celamusicspring.model.dto.response.SongMetadataResponse;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.stereotype.Service;
+import com.celamusic.celamusicspring.repository.MockSongRepository;
+import com.celamusic.celamusicspring.utility.SongToSongMetadataConverter;
+import org.springframework.beans.factory.annotation.Value;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+public class SongService {
+
+    private final MockSongRepository mockSongRepository;
+    private final Path songDirectory;
+
+    public SongService(
+            MockSongRepository mockSongRepository,
+            @Value("${app.songs-directory-path}") String directoryPath) {
+
+        this.mockSongRepository = mockSongRepository;
+        this.songDirectory      = Paths.get(directoryPath);
+    }
+
+    public List<SongMetadataResponse> fetchSongsMetadata() {
+        List<Song> songs = this.mockSongRepository.getSongs();
+
+        if (songs.isEmpty()) {
+            throw new SongsUnavailable(ResponseMessages.SONGS_UNAVAILABLE.getMessage());
+        }
+
+        List<SongMetadataResponse> responses = new ArrayList<>();
+
+        for (Song song : songs) {
+            responses.add(SongToSongMetadataConverter.convertSongToSongMetadata(song));
+        }
+
+        return responses;
+    }
+
+    public FileSystemResource fetchSong(Integer id) {
+
+        if(!Files.isDirectory(songDirectory)) {
+            throw new DirectoryNotFound(ResponseMessages.DIRECTORY_NOT_FOUND.getMessage());
+        }
+
+        Song song = mockSongRepository.getSongById(id);
+
+        Path file = songDirectory.resolve(song.getFileName());
+
+        if(!Files.exists(file)){
+            throw new SongNotFound(ResponseMessages.SONG_NOT_FOUND.getMessage());
+        }
+
+        return new FileSystemResource(file);
+    }
+
+
+
+
+
+
+
+}
