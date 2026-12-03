@@ -6,6 +6,7 @@ import com.celamusic.celamusicspring.exception_handler.custom_exceptions.SongNot
 import com.celamusic.celamusicspring.exception_handler.custom_exceptions.SongsUnavailable;
 import com.celamusic.celamusicspring.model.Song;
 import com.celamusic.celamusicspring.model.dto.response.SongMetadataResponse;
+import com.celamusic.celamusicspring.utility.SongMetadataSorting;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.stereotype.Service;
 import com.celamusic.celamusicspring.repository.MockSongRepository;
@@ -45,7 +46,7 @@ public class SongService {
             responses.add(SongToSongMetadataConverter.convertSongToSongMetadata(song));
         }
 
-        return responses;
+        return SongMetadataSorting.sortResponsesByArtist(responses);
     }
 
     public FileSystemResource fetchSong(Integer id) {
