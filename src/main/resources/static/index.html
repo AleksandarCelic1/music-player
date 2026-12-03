@@ -49,6 +49,28 @@
     let songs = [];
     let currentIndex = -1;
 
+    if (navigator.audioSession) {
+        navigator.audioSession.type = 'playback';
+    }
+
+    function updateMediaSession(song) {
+        if (!('mediaSession' in navigator)) return;
+
+        navigator.mediaSession.metadata = new MediaMetadata({
+            title: song.title ?? 'Unknown title',
+            artist: song.artist ?? 'Unknown artist',
+        });
+
+        navigator.mediaSession.setActionHandler('play', () => player.play());
+        navigator.mediaSession.setActionHandler('pause', () => player.pause());
+        navigator.mediaSession.setActionHandler('previoustrack', () => {
+            if (currentIndex > 0) playSong(currentIndex - 1);
+        });
+        navigator.mediaSession.setActionHandler('nexttrack', () => {
+            if (currentIndex + 1 < songs.length) playSong(currentIndex + 1);
+        });
+    }
+
     function formatDuration(duration) {
         if (duration == null || duration === '') return '';
         // Already formatted like "5:54" → show as is
@@ -67,6 +89,7 @@
 
         player.src = `${API_BASE}/${song.id}`;
         player.play();
+        updateMediaSession(song);
 
         nowPlaying.textContent = `Now playing: ${song.artist ?? 'Unknown'} – ${song.title ?? 'Unknown title'}`;
 
