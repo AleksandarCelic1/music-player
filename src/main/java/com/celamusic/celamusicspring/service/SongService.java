@@ -5,12 +5,14 @@ import com.celamusic.celamusicspring.exception_handler.custom_exceptions.Directo
 import com.celamusic.celamusicspring.exception_handler.custom_exceptions.SongNotFound;
 import com.celamusic.celamusicspring.exception_handler.custom_exceptions.SongsUnavailable;
 import com.celamusic.celamusicspring.model.Song;
+import com.celamusic.celamusicspring.model.dto.response.ArtistGroupResponse;
 import com.celamusic.celamusicspring.model.dto.response.SongMetadataResponse;
+import com.celamusic.celamusicspring.model.records.ArtistGroup;
 import com.celamusic.celamusicspring.utility.SongMetadataSorting;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.stereotype.Service;
 import com.celamusic.celamusicspring.repository.MockSongRepository;
-import com.celamusic.celamusicspring.utility.SongToSongMetadataConverter;
+import com.celamusic.celamusicspring.utility.ResponseConverterUtility;
 import org.springframework.beans.factory.annotation.Value;
 
 import java.nio.file.Files;
@@ -33,20 +35,20 @@ public class SongService {
         this.songDirectory      = Paths.get(directoryPath);
     }
 
-    public List<SongMetadataResponse> fetchSongsMetadata() {
-        List<Song> songs = this.mockSongRepository.getSongs();
+    public List<ArtistGroupResponse> fetchSongsMetadata() {
+        List<ArtistGroup> groups = this.mockSongRepository.getSongs();
 
-        if (songs.isEmpty()) {
+        if (groups.isEmpty()) {
             throw new SongsUnavailable(ResponseMessages.SONGS_UNAVAILABLE.getMessage());
         }
 
-        List<SongMetadataResponse> responses = new ArrayList<>();
+        List<ArtistGroupResponse> responses = new ArrayList<>();
 
-        for (Song song : songs) {
-            responses.add(SongToSongMetadataConverter.convertSongToSongMetadata(song));
+        for (ArtistGroup group : groups) {
+            responses.add(ResponseConverterUtility.convertArtistGroupToArtistGroupResponse(group));
         }
 
-        return SongMetadataSorting.sortResponsesByArtist(responses);
+        return SongMetadataSorting.sortGroupsByArtist(responses);
     }
 
     public FileSystemResource fetchSong(Integer id) {

@@ -2,6 +2,7 @@ package com.celamusic.celamusicspring.service;
 
 import com.celamusic.celamusicspring.enums.ResponseMessages;
 import com.celamusic.celamusicspring.exception_handler.custom_exceptions.DirectoryNotFound;
+import com.celamusic.celamusicspring.utility.SongRegexUtility;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -77,11 +78,13 @@ public class SongLibraryParser {
         String fileName = MP3song.getFileName().toString();
         String base = fileName.substring(0, fileName.lastIndexOf('.'));
 
-        // Arist - Title .mp3
+        // Arist (Possible feat) - Title (Possible feat) .mp3
         String[] parts = base.split(" - ", 2);
         String artist = parts.length == 2 ? parts[0] : "Unknown";
         String title  = parts.length == 2 ? parts[1] : base;
 
+        artist = SongRegexUtility.filter(artist);
+        title  = SongRegexUtility.filter(title);
 
         try{
             AudioFile audioFile = AudioFileIO.read(MP3song.toFile());

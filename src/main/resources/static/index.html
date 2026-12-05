@@ -428,26 +428,22 @@
     });
 
     // ---------- data ----------
-    function buildGroups(songs) {
-        const map = new Map();
-        songs.forEach(song => {
-            const artist = song.artist ?? 'Unknown artist';
-            if (!map.has(artist)) map.set(artist, []);
-            map.get(artist).push(song);
-        });
-
-        const sorted = [...map.entries()].sort(([a], [b]) =>
-            a.localeCompare(b, undefined, { sensitivity: 'base' }));
-
+    // The backend already groups and sorts:
+    // [{ artist: "Pop Smoke", songs: [{ id, artist, title, duration }, ...] }, ...]
+    // Here we only flatten the songs into the play queue, keeping that order.
+    function buildGroups(buckets) {
         queue = [];
-        return sorted.map(([artist, list]) => ({
-            artist,
-            letter: letterOf(artist),
-            songs: list.map(song => {
-                queue.push(song);
-                return { song, index: queue.length - 1 };
-            })
-        }));
+        return buckets.map(bucket => {
+            const artist = bucket.artist ?? 'Unknown artist';
+            return {
+                artist,
+                letter: letterOf(artist),
+                songs: (bucket.songs ?? []).map(song => {
+                    queue.push(song);
+                    return { song, index: queue.length - 1 };
+                })
+            };
+        });
     }
 
     // ---------- rendering ----------
@@ -537,9 +533,9 @@
         try {
             const response = await fetch(`${API_BASE}/all`);
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const songs = await response.json();
+            const buckets = await response.json();
 
-            groups = buildGroups(songs);
+            groups = buildGroups(buckets);
             badgeText.textContent = `${plural(groups.length, 'Artist')} · Sorted A→Z`;
             renderSidebar();
             renderCards();

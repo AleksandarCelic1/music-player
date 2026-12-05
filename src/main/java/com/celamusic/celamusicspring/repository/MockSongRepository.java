@@ -5,24 +5,35 @@ import com.celamusic.celamusicspring.exception_handler.custom_exceptions.SongIdA
 import com.celamusic.celamusicspring.exception_handler.custom_exceptions.SongInvalidId;
 import com.celamusic.celamusicspring.exception_handler.custom_exceptions.SongNotFound;
 import com.celamusic.celamusicspring.model.Song;
+import com.celamusic.celamusicspring.model.records.ArtistGroup;
+import com.celamusic.celamusicspring.utility.SongRegexUtility;
 import org.springframework.stereotype.Repository;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
+import java.text.Normalizer;
+import java.util.*;
 
 @Repository
 public class MockSongRepository {
 
     private HashMap<Integer, Song> songsById;
+    private HashMap<String, List<Song>> songsByArtist;
+    private HashMap<String, String> displayNames;
     private Integer nextId = 1;
 
     public MockSongRepository() {
-        this.songsById = new HashMap<>();
+        this.songsById     = new HashMap<>();
+        this.songsByArtist = new HashMap<>();
+        this.displayNames  = new HashMap<>();
     }
 
-    public List<Song> getSongs() {
-        return new ArrayList<>(songsById.values());
+    public List<ArtistGroup> getSongs() {
+        return songsByArtist.entrySet().stream()
+                .map(iterator -> new ArtistGroup(
+                        displayNames.get(
+                                iterator.getKey()),
+                                List.copyOf(iterator.getValue())))
+                .sorted(Comparator.comparing(ArtistGroup::artist, String.CASE_INSENSITIVE_ORDER))
+                .toList();
     }
 
     public Song getSongById(Integer id) {
@@ -40,7 +51,7 @@ public class MockSongRepository {
         return song;
     }
 
-    public Song createSong(
+    public void createSong(
             String fileName,
             String artist,
             String title,
@@ -58,12 +69,39 @@ public class MockSongRepository {
                 duration
         );
 
+        this.insertSong(id, song);
+
+        String key = this.getArtistKey(artist);
+        songsByArtist.computeIfAbsent(key, k -> new ArrayList<>()).add(song);
+
+        String current = displayNames.get(key);
+
+        if (current == null ||
+           (isAllCaps(current) && !isAllCaps(artist))) {
+
+            displayNames.put(key, artist);
+        }
+    }
+
+    private boolean isAllCaps(String source) {
+        return source.equals(source.toUpperCase(Locale.ROOT));
+    }
+
+    private void insertSong(Integer id, Song song) {
         if (this.songsById.get(id) != null) {
             throw new SongIdAlreadyExists(ResponseMessages.SONG_ID_ALREADY_EXIST.getMessage());
         }
 
         this.songsById.put(id, song);
+    }
 
-        return song;
+    /*
+        This function removes language specific annotations
+        e.g. "š" becomes "s", then the string is turned into
+        a lowercase version to generate a key
+    */
+    private String getArtistKey(String cleanedArtist) {
+        String tmp = Normalizer.normalize(cleanedArtist, Normalizer.Form.NFD);
+        return SongRegexUtility.removeAccent(tmp).toLowerCase(Locale.ROOT);
     }
 }

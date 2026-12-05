@@ -1,5 +1,6 @@
 package com.celamusic.celamusicspring.controller;
 
+import com.celamusic.celamusicspring.model.dto.response.ArtistGroupResponse;
 import com.celamusic.celamusicspring.model.dto.response.SongMetadataResponse;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpStatus;
@@ -27,7 +28,7 @@ public class SongController {
     @GetMapping("/all")
     public ResponseEntity<?> getAllSongsMetaData() {
 
-        List<SongMetadataResponse> responses = this.songService.fetchSongsMetadata();
+        List<ArtistGroupResponse> responses = this.songService.fetchSongsMetadata();
         return ResponseEntity.status(HttpStatus.OK).body(responses);
     }
 
