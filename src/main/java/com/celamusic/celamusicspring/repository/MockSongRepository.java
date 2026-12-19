@@ -15,9 +15,9 @@ import java.util.*;
 @Repository
 public class MockSongRepository {
 
-    private HashMap<Integer, Song> songsById;
-    private HashMap<String, List<Song>> songsByArtist;
-    private HashMap<String, String> displayNames;
+    private final HashMap<Integer, Song> songsById;
+    private final HashMap<String, List<Song>> songsByArtist;
+    private final HashMap<String, String> displayNames;
     private Integer nextId = 1;
 
     public MockSongRepository() {
@@ -26,7 +26,7 @@ public class MockSongRepository {
         this.displayNames  = new HashMap<>();
     }
 
-    public List<ArtistGroup> getSongs() {
+    public synchronized List<ArtistGroup> getSongs() {
         return songsByArtist.entrySet().stream()
                 .map(iterator -> new ArtistGroup(
                         displayNames.get(
@@ -36,7 +36,7 @@ public class MockSongRepository {
                 .toList();
     }
 
-    public Song getSongById(Integer id) {
+    public synchronized Song getSongById(Integer id) {
 
         if (id <= 0) {
             throw new SongInvalidId(ResponseMessages.SONG_NOT_FOUND.getMessage());
@@ -51,7 +51,7 @@ public class MockSongRepository {
         return song;
     }
 
-    public void createSong(
+    public synchronized void createSong(
             String fileName,
             String artist,
             String title,

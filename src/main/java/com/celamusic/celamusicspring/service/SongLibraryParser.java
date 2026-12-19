@@ -60,7 +60,7 @@ public class SongLibraryParser {
 
             for(Path file : files) {
                 String name = file.getFileName().toString();
-                if(name.toLowerCase().endsWith(".mp3")) {
+                if(ensureFileExtensionMP3(name)) {
                     songs.add(file);
                 }
             }
@@ -73,7 +73,7 @@ public class SongLibraryParser {
         return songs;
     }
 
-    public void parseSong(Path MP3song)  {
+    public boolean parseSong(Path MP3song)  {
 
         String fileName = MP3song.getFileName().toString();
         String base = fileName.substring(0, fileName.lastIndexOf('.'));
@@ -97,9 +97,16 @@ public class SongLibraryParser {
                     List.of(),
                     seconds
             );
+            return true;
 
         } catch (Exception exception) {
             exception.printStackTrace();
+            return false;
         }
+    }
+
+    public boolean ensureFileExtensionMP3(String source) {
+
+        return source.toLowerCase().endsWith(".mp3");
     }
 }

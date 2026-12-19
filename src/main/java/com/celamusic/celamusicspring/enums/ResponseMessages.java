@@ -5,6 +5,9 @@ public enum ResponseMessages {
     DIRECTORY_NOT_FOUND  ("Directory not found"),
     SONG_NOT_FOUND       ("Song not found"),
     SONG_INVALID_ID      ("Song ID invalid"),
+    SONG_UPLOAD_INVALID  ("Song file invalid"),
+    SONG_ALREADY_EXISTS  ("Song already exists"),
+    SONG_UPLOAD_FAILED   ("Song upload failed"),
     SONG_ID_ALREADY_EXIST("Song ID already exist"),
     SONGS_UNAVAILABLE    ("Songs unavailable");
 
