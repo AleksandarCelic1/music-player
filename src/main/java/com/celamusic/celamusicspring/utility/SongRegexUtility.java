@@ -22,6 +22,14 @@ public class SongRegexUtility {
             "\\p{M}"
     );
 
+    private static final Pattern ARTIST_TITLE_SEPARATOR = Pattern.compile(
+            "\\s+[\\p{Pd}\\u2212]\\s+"
+    );
+
+    public static String[] split(String source) {
+        return ARTIST_TITLE_SEPARATOR.split(source, 2);
+    }
+
     public static String filter(String source) {
         source = removeFeat(source);
         source = removeAmpersand(source);
