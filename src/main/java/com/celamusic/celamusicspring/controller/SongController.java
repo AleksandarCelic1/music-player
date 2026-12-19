@@ -1,18 +1,18 @@
 package com.celamusic.celamusicspring.controller;
 
 import com.celamusic.celamusicspring.model.dto.response.ArtistGroupResponse;
-import com.celamusic.celamusicspring.model.dto.response.SongMetadataResponse;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.*;
 import com.celamusic.celamusicspring.service.SongService;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
+
 
 @Controller
 @RequestMapping("/songs")
@@ -47,6 +47,14 @@ public class SongController {
         // audio/mpeg       -> when your returning MP3
     }
 
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> upload(
+            @RequestParam("song" )MultipartFile song) throws IOException {
+
+        this.songService.save(song);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
 
 
 
