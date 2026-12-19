@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import org.jaudiotagger.audio.AudioFile;
 import org.jaudiotagger.audio.AudioFileIO;
@@ -20,6 +21,7 @@ import com.celamusic.celamusicspring.repository.MockSongRepository;
 
 @Service
 public class SongLibraryParser {
+
 
     private final Path songDirectory;
     private final MockSongRepository mockSongRepository;
@@ -79,7 +81,7 @@ public class SongLibraryParser {
         String base = fileName.substring(0, fileName.lastIndexOf('.'));
 
         // Arist (Possible feat) - Title (Possible feat) .mp3
-        String[] parts = base.split(" - ", 2);
+        String[] parts = SongRegexUtility.split(base);
         String artist = parts.length == 2 ? parts[0] : "Unknown";
         String title  = parts.length == 2 ? parts[1] : base;
 
