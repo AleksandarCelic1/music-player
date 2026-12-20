@@ -1,5 +1,7 @@
 package com.celamusic.celamusicspring.utility;
 
+import java.text.Normalizer;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 public class SongRegexUtility {
@@ -36,6 +38,11 @@ public class SongRegexUtility {
         source = removeX(source);
 
         return source;
+    }
+
+    public static String getArtistKey(String artist) {
+        String decomposed = Normalizer.normalize(artist, Normalizer.Form.NFD);
+        return removeAccent(decomposed).toLowerCase(Locale.ROOT);
     }
 
     public static String removeAccent(String source) {

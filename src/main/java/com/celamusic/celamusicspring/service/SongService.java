@@ -6,14 +6,13 @@ import com.celamusic.celamusicspring.exception_handler.custom_exceptions.SongAlr
 import com.celamusic.celamusicspring.exception_handler.custom_exceptions.SongNotFound;
 import com.celamusic.celamusicspring.exception_handler.custom_exceptions.SongUploadInvalid;
 import com.celamusic.celamusicspring.exception_handler.custom_exceptions.SongsUnavailable;
-import com.celamusic.celamusicspring.model.Song;
+import com.celamusic.celamusicspring.model.entity.Song;
 import com.celamusic.celamusicspring.model.dto.response.ArtistGroupResponse;
-import com.celamusic.celamusicspring.model.dto.response.SongMetadataResponse;
 import com.celamusic.celamusicspring.model.records.ArtistGroup;
+import com.celamusic.celamusicspring.repository.SongRepository;
 import com.celamusic.celamusicspring.utility.SongMetadataSorting;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.stereotype.Service;
-import com.celamusic.celamusicspring.repository.MockSongRepository;
 import com.celamusic.celamusicspring.utility.ResponseConverterUtility;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.util.StringUtils;
@@ -27,27 +26,41 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class SongService {
 
     private final SongLibraryParser songLibraryParser;
-    private final MockSongRepository mockSongRepository;
+    private final SongRepository songRepository;
     private final Path songDirectory;
 
     public SongService(
             SongLibraryParser songLibraryParser,
-            MockSongRepository mockSongRepository,
+            SongRepository songRepository,
             @Value("${app.songs-directory-path}") String directoryPath) {
 
         this.songLibraryParser  = songLibraryParser;
-        this.mockSongRepository = mockSongRepository;
+        this.songRepository     = songRepository;
         this.songDirectory      = Paths.get(directoryPath);
     }
 
     public List<ArtistGroupResponse> fetchSongsMetadata() {
-        List<ArtistGroup> groups = this.mockSongRepository.getSongs();
+
+        List<Song> songs = this.songRepository.findAllSortedByArtistAndTitle();
+
+        Map<String, List<Song>> songsByArtist = songs.stream()
+                .collect(Collectors.groupingBy(
+                        Song::getArtist,
+                        LinkedHashMap::new,
+                        Collectors.toList()));
+
+        List<ArtistGroup> groups = songsByArtist.entrySet().stream()
+                .map(entry -> new ArtistGroup(entry.getKey(), entry.getValue()))
+                .toList();
 
         if (groups.isEmpty()) {
             throw new SongsUnavailable(ResponseMessages.SONGS_UNAVAILABLE.getMessage());
@@ -68,7 +81,8 @@ public class SongService {
             throw new DirectoryNotFound(ResponseMessages.DIRECTORY_NOT_FOUND.getMessage());
         }
 
-        Song song = mockSongRepository.getSongById(id);
+        Song song = this.songRepository.findById(id)
+                .orElseThrow(() -> new SongNotFound(ResponseMessages.SONG_NOT_FOUND.getMessage()));
 
         Path file = songDirectory.resolve(song.getFileName());
 
@@ -89,17 +103,23 @@ public class SongService {
 
         try (InputStream input = song.getInputStream()) {
             Files.copy(input, target);
-
         } catch (FileAlreadyExistsException exception) {
             throw new SongAlreadyExists(ResponseMessages.SONG_ALREADY_EXISTS.getMessage());
-
         } catch (IOException exception) {
             Files.deleteIfExists(target);
             throw exception;
-
         }
 
-        if (!this.songLibraryParser.parseSong(target)) {
+        boolean parsed;
+
+        try {
+            parsed = this.songLibraryParser.parseSong(target);
+        } catch (RuntimeException exception) {
+            Files.deleteIfExists(target);
+            throw exception;
+        }
+
+        if (!parsed) {
             Files.deleteIfExists(target);
             throw new SongUploadInvalid(ResponseMessages.SONG_UPLOAD_INVALID.getMessage());
         }

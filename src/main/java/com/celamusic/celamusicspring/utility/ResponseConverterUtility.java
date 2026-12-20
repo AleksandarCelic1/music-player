@@ -1,6 +1,8 @@
 package com.celamusic.celamusicspring.utility;
 
-import com.celamusic.celamusicspring.model.Song;
+import com.celamusic.celamusicspring.model.dto.response.AlbumMetadataResponse;
+import com.celamusic.celamusicspring.model.entity.Album;
+import com.celamusic.celamusicspring.model.entity.Song;
 import com.celamusic.celamusicspring.model.dto.response.ArtistGroupResponse;
 import com.celamusic.celamusicspring.model.dto.response.SongMetadataResponse;
 import com.celamusic.celamusicspring.model.records.ArtistGroup;
@@ -12,16 +14,22 @@ public class ResponseConverterUtility {
 
     public static ArtistGroupResponse  convertArtistGroupToArtistGroupResponse(ArtistGroup group) {
 
-        List<SongMetadataResponse> responses = new ArrayList<>();
-
-        for (Song song : group.songs()) {
-            SongMetadataResponse response = convertSongToSongMetadata(song);
-            responses.add(response);
-        }
+        List<SongMetadataResponse> responses = convertEachSongToSongMetadata(group.songs());
 
         return new ArtistGroupResponse(
                 group.artist(),
                 SongMetadataSorting.sortSongsByTitle(responses)
+        );
+    }
+
+    public static AlbumMetadataResponse convertAlbumIntoAlbumsMetadataResponse(Album album) {
+
+        List<SongMetadataResponse> responses = convertEachSongToSongMetadata(album.getSongs());
+
+        return new AlbumMetadataResponse(
+                album.getId(),
+                album.getTitle(),
+                responses
         );
     }
 
@@ -36,6 +44,17 @@ public class ResponseConverterUtility {
                 song.getTitle(),
                 formattedTime
         );
+    }
+
+    private static List<SongMetadataResponse> convertEachSongToSongMetadata(List<Song> songs) {
+        List<SongMetadataResponse> responses = new ArrayList<>();
+
+        for (Song song : songs) {
+            SongMetadataResponse response = convertSongToSongMetadata(song);
+            responses.add(response);
+        }
+
+        return responses;
     }
 
 }

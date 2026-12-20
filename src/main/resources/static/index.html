@@ -23,6 +23,18 @@
         </svg>
     </div>
     <h1>Music Player</h1>
+
+    <nav class="view-switch" role="tablist" aria-label="View">
+        <button class="view-tab active" data-view="songs" role="tab" aria-selected="true">
+            <svg viewBox="0 0 24 24"><path d="M3 6h12v2H3zm0 4h12v2H3zm0 4h8v2H3zm14-8v8.2a2.5 2.5 0 1 0 2 2.45V8h3V6h-5z"/></svg>
+            All Songs
+        </button>
+        <button class="view-tab" data-view="albums" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 12.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7zm0-5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>
+            Albums
+        </button>
+    </nav>
+
     <button class="upload-btn" id="upload-btn">
         <svg viewBox="0 0 24 24"><path d="M11 16V7.8l-3.6 3.6L6 10l6-6 6 6-1.4 1.4L13 7.8V16h-2zm-6 4v-5h2v3h10v-3h2v5H5z"/></svg>
         <span id="upload-label">Upload Song</span>
@@ -40,7 +52,7 @@
         <nav id="side-list"></nav>
     </aside>
 
-    <!-- Middle: tracks -->
+    <!-- Middle: songs / albums -->
     <main class="content">
         <section class="hero">
             <div class="hero-avatar" id="hero-avatar"></div>
@@ -60,12 +72,40 @@
             </div>
         </section>
 
-        <div class="track-head">
-            <span>#</span>
-            <span>Track</span>
-            <span class="right">Time</span>
+        <div class="toolbar">
+            <span class="section-label" id="toolbar-label">Tracks</span>
+            <label class="search">
+                <svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
+                <input type="search" id="search" placeholder="Search songs" autocomplete="off" aria-label="Search">
+            </label>
         </div>
-        <div id="tracks"><div class="status">Loading songs…</div></div>
+
+        <!-- All Songs view -->
+        <section class="songs-view" id="songs-view">
+            <div class="track-head-row">
+                <div class="track-head">
+                    <span>#</span>
+                    <span>Track</span>
+                    <span class="right">Time</span>
+                    <span></span>
+                </div>
+                <div class="track-head">
+                    <span>#</span>
+                    <span>Track</span>
+                    <span class="right">Time</span>
+                    <span></span>
+                </div>
+            </div>
+            <div id="tracks"><div class="status">Loading songs…</div></div>
+        </section>
+
+        <!-- Albums view: preview stays put, the grid scrolls on its own -->
+        <section class="albums-view" id="albums-view" hidden>
+            <aside class="album-preview" id="album-preview"></aside>
+            <div class="albums-browse" id="albums-browse">
+                <div class="album-grid" id="album-grid"><div class="status">Loading albums…</div></div>
+            </div>
+        </section>
     </main>
 
     <!-- Right: now playing -->
