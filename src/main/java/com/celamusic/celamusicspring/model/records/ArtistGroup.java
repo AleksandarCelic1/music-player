@@ -1,6 +1,6 @@
 package com.celamusic.celamusicspring.model.records;
 
-import com.celamusic.celamusicspring.model.Song;
+import com.celamusic.celamusicspring.model.entity.Song;
 
 import java.util.List;
 
