@@ -616,6 +616,11 @@ button { font: inherit; color: inherit; }
 }
 .ctrl-btn:hover { background: #303037; }
 .ctrl-btn svg { width: 11px; height: 11px; fill: #cfc9cd; }
+/* Second row: random under "previous", loop under "next" */
+.controls.modes { margin-top: -8px; }
+.controls.modes svg { width: 14px; height: 14px; }
+.ctrl-btn.on { background: var(--accent-deep); }
+.ctrl-btn.on svg { fill: var(--accent); }
 .big-play {
     width: 36px; height: 36px; border-radius: 50%; border: none; cursor: pointer;
     background: var(--accent); display: grid; place-items: center;
