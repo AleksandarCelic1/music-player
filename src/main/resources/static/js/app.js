@@ -31,6 +31,8 @@ const shuffleBtn   = $('shuffle-btn');
 const playBtn      = $('play-btn');
 const prevBtn      = $('prev-btn');
 const nextBtn      = $('next-btn');
+const randomBtn    = $('random-btn');
+const loopBtn      = $('loop-btn');
 const muteBtn      = $('mute-btn');
 const volume       = $('volume');
 const volPct       = $('vol-pct');
@@ -63,6 +65,8 @@ const ICONS = {
     vol:   '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.47 4.47 0 0 0 2.5-4z"/></svg>',
     mute:  '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z"/></svg>',
     note:  '<svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>',
+    loop:  '<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>',
+    loopOne: '<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z"/></svg>',
     more:  '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
     plus:  '<svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>',
     chevron: '<svg viewBox="0 0 24 24"><path d="M9.3 6.7l1.4-1.4 6.7 6.7-6.7 6.7-1.4-1.4 5.3-5.3z"/></svg>',
@@ -83,6 +87,7 @@ let context = [];         // queue indices of the list playback started from
 let order = [];           // play order of that list (shuffled or not)
 let pos = -1;             // position of the current song in `order`
 let shuffle = false;
+let loopMode = 'off';     // 'off' | 'all' (the playing list) | 'one' (the current song)
 let favorites = loadFavorites();
 let albums = [];          // from ALBUMS_URL
 let selectedAlbumId = null;
@@ -304,6 +309,9 @@ function playSong(index, fromList, atPos) {
         setOrder(all.includes(index) ? all : [index], index);
     }
 
+    // "Loop song" belongs to one song: starting a different one switches it off
+    if (loopMode === 'one' && index !== currentIndex) setLoop('off');
+
     currentIndex = index;
     player.src = `${API_BASE}/${song.id}`;
     player.play().catch(() => {});
@@ -331,6 +339,7 @@ async function playView() {
 
 function next() {
     if (pos + 1 < order.length) playSong(order[pos + 1], null, pos + 1);
+    else if (loopMode === 'all' && order.length) playSong(order[0], null, 0);
 }
 
 function prev() {
@@ -354,6 +363,37 @@ function toggleShuffle() {
     } else if (shuffle) {
         playView();
     }
+}
+
+// Songs on screen: the previewed album, or the (filtered) artist / all songs list
+function displayedIndices() {
+    if (view !== 'albums') return viewIndices();
+    const album = albums.find(a => sameId(a.id, selectedAlbumId));
+    return album ? albumIndices(album) : [];
+}
+
+// Jump to a random displayed song, never the current one
+function playRandom() {
+    const list = displayedIndices();
+    const others = list.filter(i => i !== currentIndex);
+    if (!others.length) { toast('No other songs here to shuffle', true); return; }
+    playSong(others[Math.floor(Math.random() * others.length)], list);
+}
+
+const LOOP_LABELS = { off: 'Loop off', all: 'Looping the list', one: 'Looping this song' };
+
+function setLoop(mode) {
+    loopMode = mode;
+    loopBtn.innerHTML = mode === 'one' ? ICONS.loopOne : ICONS.loop;
+    loopBtn.classList.toggle('on', mode !== 'off');
+    loopBtn.title = LOOP_LABELS[mode];
+    loopBtn.setAttribute('aria-label', LOOP_LABELS[mode]);
+}
+
+function cycleLoop() {
+    setLoop({ off: 'all', all: 'one', one: 'off' }[loopMode]);
+    renderUpNext();
+    toast(LOOP_LABELS[loopMode]);
 }
 
 async function playAlbum(album) {
@@ -430,15 +470,21 @@ function updateWave() {
 
 function renderUpNext() {
     upNextEl.innerHTML = '';
-    const upcoming = currentIndex === -1 ? [] : order.slice(pos + 1, pos + 4);
+    let upcoming = [];   // positions in `order`
+    if (currentIndex !== -1) {
+        upcoming = [1, 2, 3].map(k => pos + k);
+        // When the list loops, continue from its start
+        if (loopMode === 'all') upcoming = upcoming.slice(0, order.length).map(at => at % order.length);
+        upcoming = upcoming.filter(at => at < order.length);
+    }
     if (!upcoming.length) {
         upNextEl.appendChild(el('div', 'empty',
             currentIndex === -1 ? 'Nothing queued yet' : 'End of the list'));
         return;
     }
-    upcoming.forEach((i, k) => {
+    upcoming.forEach(at => {
+        const i = order[at];
         const song = queue[i];
-        const at = pos + 1 + k;
         const item = el('div', 'item');
         item.append(
             el('span', null, song.title ?? 'Unknown title'),
@@ -466,6 +512,8 @@ function renderMuteIcon() {
 playBtn.addEventListener('click', togglePlay);
 prevBtn.addEventListener('click', prev);
 nextBtn.addEventListener('click', next);
+randomBtn.addEventListener('click', playRandom);
+loopBtn.addEventListener('click', cycleLoop);
 playViewBtn.addEventListener('click', playView);
 shuffleBtn.addEventListener('click', toggleShuffle);
 muteBtn.addEventListener('click', () => { player.muted = !player.muted; });
@@ -511,9 +559,12 @@ player.addEventListener('timeupdate', () => {
     curTime.textContent = formatTime(player.currentTime);
 });
 
-// Auto-play next song when one ends
+// When a song ends: repeat it, go to the next one, or start the list over
 player.addEventListener('ended', () => {
-    if (pos + 1 < order.length) next();
+    if (loopMode === 'one') {
+        player.currentTime = 0;
+        player.play().catch(() => {});
+    } else if (pos + 1 < order.length || loopMode === 'all') next();
     else renderPlayIcon();
 });
 
@@ -1114,6 +1165,7 @@ applyView(savedView);
 
 renderPlayIcon();
 renderMuteIcon();
+setLoop('off');
 renderNowPlaying();
 renderUpNext();
 setRangeFill(volume);
